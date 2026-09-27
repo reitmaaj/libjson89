@@ -1,14 +1,14 @@
-/* test_unicode.c - Unicode delegation matrix for libj89.
+/* test_unicode.c - Unicode delegation matrix for libjson89.
  *
  * Raw UTF-8 boundaries, malformed raw UTF-8, BMP escapes, surrogate pairs,
  * malformed escapes, raw/escape equivalence, object keys, and render
  * round-trips. All expected bytes come from the Unicode scalar definitions;
- * the parser must delegate scalar validity to libu89 and own only the JSON
- * lexical rules. */
+ * the parser must delegate scalar validity to libunicode89 and own only the
+ * JSON lexical rules. */
 #include <stdio.h>
 #include <string.h>
 
-#include "j89.h"
+#include "json89.h"
 
 static int failures;
 
@@ -48,7 +48,7 @@ static const char E_1F600[] = "\\ud83d\\ude00";
 struct bad_case
 {
     const char *text;
-    j89_len len;
+    json89_len len;
     const char *label;
 };
 
@@ -79,23 +79,23 @@ static const struct bad_case BAD_ESCAPES[] = {
     {"\"\\ud800\\u12g4\"", 14, "high + bad hex"}};
 
 /* Parse `text`; on success copy the stored string bytes to out and return 1. */
-static int stored_bytes(const char *text, j89_len n, unsigned char *out,
-                        j89_len *outlen)
+static int stored_bytes(const char *text, json89_len n, unsigned char *out,
+                        json89_len *outlen)
 {
-    j89_arena a;
-    j89_len root;
+    json89_arena a;
+    json89_len root;
     const char *v;
-    j89_len len;
-    j89_len i;
+    json89_len len;
+    json89_len i;
     int ok;
 
-    j89_arena_init(&a);
-    root = j89_parse(text, n, &a);
+    json89_arena_init(&a);
+    root = json89_parse(text, n, &a);
     ok = 0;
-    if (root != J89_BAD)
+    if (root != JSON89_BAD)
     {
-        v = j89_string_value(&a, root);
-        len = j89_string_length(&a, root);
+        v = json89_string_value(&a, root);
+        len = json89_string_length(&a, root);
         if (len <= 16)
         {
             for (i = 0; i < len; i = i + 1)
@@ -106,18 +106,18 @@ static int stored_bytes(const char *text, j89_len n, unsigned char *out,
             ok = 1;
         }
     }
-    j89_arena_destroy(&a);
+    json89_arena_destroy(&a);
     return ok;
 }
 
 /* Parse `"payload"` and copy the stored bytes. */
-static int stored_payload(const unsigned char *p, j89_len n, unsigned char *out,
-                          j89_len *outlen)
+static int stored_payload(const unsigned char *p, json89_len n,
+                          unsigned char *out, json89_len *outlen)
 {
     char buf[32];
-    j89_len i;
+    json89_len i;
 
-    if (n + 2 > (j89_len)sizeof buf)
+    if (n + 2 > (json89_len)sizeof buf)
     {
         return 0;
     }
@@ -131,13 +131,13 @@ static int stored_payload(const unsigned char *p, j89_len n, unsigned char *out,
 }
 
 /* Parse `"esc"` (esc is the escape text without surrounding quotes). */
-static int stored_escape(const char *esc, j89_len n, unsigned char *out,
-                         j89_len *outlen)
+static int stored_escape(const char *esc, json89_len n, unsigned char *out,
+                         json89_len *outlen)
 {
     char buf[32];
-    j89_len i;
+    json89_len i;
 
-    if (n + 2 > (j89_len)sizeof buf)
+    if (n + 2 > (json89_len)sizeof buf)
     {
         return 0;
     }
@@ -150,10 +150,10 @@ static int stored_escape(const char *esc, j89_len n, unsigned char *out,
     return stored_bytes(buf, n + 2, out, outlen);
 }
 
-static int bytes_equal(const unsigned char *x, j89_len xn,
-                       const unsigned char *y, j89_len yn)
+static int bytes_equal(const unsigned char *x, json89_len xn,
+                       const unsigned char *y, json89_len yn)
 {
-    j89_len i;
+    json89_len i;
 
     if (xn != yn)
     {
@@ -170,10 +170,11 @@ static int bytes_equal(const unsigned char *x, j89_len xn,
 }
 
 /* Raw payload must parse and store the same bytes. */
-static void check_raw(const unsigned char *bytes, j89_len n, const char *label)
+static void check_raw(const unsigned char *bytes, json89_len n,
+                      const char *label)
 {
     unsigned char got[16];
-    j89_len gotlen;
+    json89_len gotlen;
     int ok;
 
     gotlen = 0;
@@ -185,11 +186,11 @@ static void check_raw(const unsigned char *bytes, j89_len n, const char *label)
 }
 
 /* Escape text must parse and store exactly the expected bytes. */
-static void check_esc(const char *esc, j89_len n, const unsigned char *want,
-                      j89_len wantn, const char *label)
+static void check_esc(const char *esc, json89_len n, const unsigned char *want,
+                      json89_len wantn, const char *label)
 {
     unsigned char got[16];
-    j89_len gotlen;
+    json89_len gotlen;
     int ok;
 
     gotlen = 0;
@@ -201,9 +202,10 @@ static void check_esc(const char *esc, j89_len n, const unsigned char *want,
 }
 
 /* Raw payload and escape text must both store the expected bytes. */
-static void check_equiv(const unsigned char *bytes, j89_len n, const char *esc,
-                        j89_len esclen, const unsigned char *want,
-                        j89_len wantn, const char *label)
+static void check_equiv(const unsigned char *bytes, json89_len n,
+                        const char *esc, json89_len esclen,
+                        const unsigned char *want, json89_len wantn,
+                        const char *label)
 {
     char rawlabel[64];
     char esclabel[64];
@@ -214,33 +216,33 @@ static void check_equiv(const unsigned char *bytes, j89_len n, const char *esc,
     check_esc(esc, esclen, want, wantn, esclabel);
 }
 
-static void expect_bad(const char *label, const char *text, j89_len n)
+static void expect_bad(const char *label, const char *text, json89_len n)
 {
-    j89_arena a;
-    j89_len root;
+    json89_arena a;
+    json89_len root;
 
-    j89_arena_init(&a);
-    root = j89_parse(text, n, &a);
-    if (root != J89_BAD)
+    json89_arena_init(&a);
+    root = json89_parse(text, n, &a);
+    if (root != JSON89_BAD)
     {
         fail(label);
     }
-    j89_arena_destroy(&a);
+    json89_arena_destroy(&a);
 }
 
 /* Parse `{"payload":1}` and compare the stored key bytes with `want`. */
-static void check_key_raw(const unsigned char *bytes, j89_len n,
+static void check_key_raw(const unsigned char *bytes, json89_len n,
                           const char *label)
 {
     char buf[64];
-    j89_arena a;
-    j89_len root;
+    json89_arena a;
+    json89_len root;
     const char *k;
-    j89_len kl;
-    j89_len i;
-    j89_len j;
+    json89_len kl;
+    json89_len i;
+    json89_len j;
 
-    if (n + 8 > (j89_len)sizeof buf)
+    if (n + 8 > (json89_len)sizeof buf)
     {
         fail(label);
         return;
@@ -256,16 +258,16 @@ static void check_key_raw(const unsigned char *bytes, j89_len n,
     buf[j + 1] = ':';
     buf[j + 2] = '1';
     buf[j + 3] = '}';
-    j89_arena_init(&a);
-    root = j89_parse(buf, j + 4, &a);
-    if (root == J89_BAD)
+    json89_arena_init(&a);
+    root = json89_parse(buf, j + 4, &a);
+    if (root == JSON89_BAD)
     {
         fail(label);
-        j89_arena_destroy(&a);
+        json89_arena_destroy(&a);
         return;
     }
-    k = j89_object_key(&a, root, 0);
-    kl = j89_object_key_length(&a, root, 0);
+    k = json89_object_key(&a, root, 0);
+    kl = json89_object_key_length(&a, root, 0);
     if (kl != n)
     {
         fail(label);
@@ -281,24 +283,24 @@ static void check_key_raw(const unsigned char *bytes, j89_len n,
             }
         }
     }
-    j89_arena_destroy(&a);
+    json89_arena_destroy(&a);
 }
 
 /* Parse, render, and re-parse a raw scalar string; bytes must survive. */
-static void check_roundtrip(const unsigned char *bytes, j89_len n,
+static void check_roundtrip(const unsigned char *bytes, json89_len n,
                             const char *label)
 {
     char buf[32];
-    j89_arena a;
-    j89_arena out;
-    j89_arena back;
-    j89_len root;
-    j89_len root2;
+    json89_arena a;
+    json89_arena out;
+    json89_arena back;
+    json89_len root;
+    json89_len root2;
     const char *v;
-    j89_len len;
-    j89_len i;
+    json89_len len;
+    json89_len i;
 
-    if (n + 2 > (j89_len)sizeof buf)
+    if (n + 2 > (json89_len)sizeof buf)
     {
         fail(label);
         return;
@@ -309,15 +311,15 @@ static void check_roundtrip(const unsigned char *bytes, j89_len n,
         buf[1 + i] = (char)bytes[i];
     }
     buf[1 + n] = '"';
-    j89_arena_init(&a);
-    j89_arena_init(&out);
-    j89_arena_init(&back);
-    root = j89_parse(buf, n + 2, &a);
-    if (root == J89_BAD)
+    json89_arena_init(&a);
+    json89_arena_init(&out);
+    json89_arena_init(&back);
+    root = json89_parse(buf, n + 2, &a);
+    if (root == JSON89_BAD)
     {
         fail(label);
     }
-    else if (j89_render(&a, root, 1, &out) != 0)
+    else if (json89_render(&a, root, 1, &out) != 0)
     {
         fail(label);
     }
@@ -326,24 +328,24 @@ static void check_roundtrip(const unsigned char *bytes, j89_len n,
         const char *txt;
 
         txt = (const char *)out.mem;
-        root2 = j89_parse(txt, out.off, &back);
-        if (root2 == J89_BAD)
+        root2 = json89_parse(txt, out.off, &back);
+        if (root2 == JSON89_BAD)
         {
             fail(label);
         }
         else
         {
-            v = j89_string_value(&back, root2);
-            len = j89_string_length(&back, root2);
+            v = json89_string_value(&back, root2);
+            len = json89_string_length(&back, root2);
             if (!bytes_equal((const unsigned char *)v, len, bytes, n))
             {
                 fail(label);
             }
         }
     }
-    j89_arena_destroy(&back);
-    j89_arena_destroy(&out);
-    j89_arena_destroy(&a);
+    json89_arena_destroy(&back);
+    json89_arena_destroy(&out);
+    json89_arena_destroy(&a);
 }
 
 static void test_raw_boundaries(void)

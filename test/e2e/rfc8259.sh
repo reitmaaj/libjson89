@@ -1,16 +1,16 @@
 #!/bin/sh -eu
 # rfc8259.sh - focused conformance cases distilled from RFC 8259 (see
-# rfc8259.txt at the repo root). libj89 deviations from the full grammar
+# rfc8259.txt at the repo root). libjson89 deviations from the full grammar
 # (floats, exponents, and lone surrogates) are asserted as documented.
 
-J89="$1"
+JSON89="$1"
 
 failures=0
 
 case_accept() {
     label="$1"
     input="$2"
-    if printf '%s' "$input" | "$J89" >/dev/null 2>&1; then
+    if printf '%s' "$input" | "$JSON89" >/dev/null 2>&1; then
         return 0
     fi
     echo "FAIL: [$label] expected accept: $(printf '%s' "$input")" >&2
@@ -20,7 +20,7 @@ case_accept() {
 case_reject() {
     label="$1"
     input="$2"
-    if ! printf '%s' "$input" | "$J89" >/dev/null 2>&1; then
+    if ! printf '%s' "$input" | "$JSON89" >/dev/null 2>&1; then
         return 0
     fi
     echo "FAIL: [$label] expected reject: $(printf '%s' "$input")" >&2
@@ -107,7 +107,7 @@ case_reject "raw tab in string" "$(printf '"a\tb"')" || failures=$((failures + 1
 case_reject "raw newline in string" "$(printf '"a\nb"')" || failures=$((failures + 1))
 case_accept "escaped tab" '"a\tb"' || failures=$((failures + 1))
 
-# --- RFC 8: a leading UTF-8 BOM may be ignored; libj89 ignores it. ---
+# --- RFC 8: a leading UTF-8 BOM may be ignored; libjson89 ignores it. ---
 case_accept "BOM prefix" "$(printf '\357\273\277{}')" || failures=$((failures + 1))
 case_reject "partial BOM" "$(printf '\357{}')" || failures=$((failures + 1))
 

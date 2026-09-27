@@ -1,4 +1,4 @@
-# 0006 — owned str89 storage scenarios
+# 0006 — owned string89 storage scenarios
 
 SCENARIO embedded-NUL value survives a round trip
   GIVEN a builder string value containing `a`, U+0000, `b`

@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "j89.h"
+#include "json89.h"
 
 static int failures;
 
@@ -14,27 +14,27 @@ static void fail(const char *msg)
 
 static void test_sign(void)
 {
-    if (J89_OK != 0)
+    if (JSON89_OK != 0)
     {
         fail("OK is zero");
     }
-    if (!(J89_ENOMEM < 0))
+    if (!(JSON89_ENOMEM < 0))
     {
         fail("ENOMEM negative");
     }
-    if (!(J89_EFORMAT < 0))
+    if (!(JSON89_EFORMAT < 0))
     {
         fail("EFORMAT negative");
     }
-    if (!(J89_EINVAL < 0))
+    if (!(JSON89_EINVAL < 0))
     {
         fail("EINVAL negative");
     }
-    if (!(J89_ESTATE < 0))
+    if (!(JSON89_ESTATE < 0))
     {
         fail("ESTATE negative");
     }
-    if (!(J89_EINTERNAL < 0))
+    if (!(JSON89_EINTERNAL < 0))
     {
         fail("EINTERNAL negative");
     }
@@ -42,23 +42,23 @@ static void test_sign(void)
 
 static void test_names(void)
 {
-    if (strcmp(j89_status_name(J89_OK), "OK") != 0)
+    if (strcmp(json89_status_name(JSON89_OK), "OK") != 0)
     {
         fail("name OK");
     }
-    if (strcmp(j89_status_name(J89_EFORMAT), "EFORMAT") != 0)
+    if (strcmp(json89_status_name(JSON89_EFORMAT), "EFORMAT") != 0)
     {
         fail("name EFORMAT");
     }
-    if (strcmp(j89_status_name((j89_status)9999), "UNKNOWN") != 0)
+    if (strcmp(json89_status_name((json89_status)9999), "UNKNOWN") != 0)
     {
         fail("name unknown");
     }
-    if (j89_status_message(J89_OK) == NULL)
+    if (json89_status_message(JSON89_OK) == NULL)
     {
         fail("message OK");
     }
-    if (j89_status_message((j89_status)9999) == NULL)
+    if (json89_status_message((json89_status)9999) == NULL)
     {
         fail("message unknown");
     }
@@ -66,41 +66,41 @@ static void test_names(void)
 
 static void test_parse_format(void)
 {
-    j89_arena a;
-    j89_len root;
-    j89_arena_init(&a);
-    if (j89_arena_status(&a) != J89_OK)
+    json89_arena a;
+    json89_len root;
+    json89_arena_init(&a);
+    if (json89_arena_status(&a) != JSON89_OK)
     {
         fail("clean arena status");
     }
-    root = j89_parse("{", 1, &a);
-    if (root != J89_BAD)
+    root = json89_parse("{", 1, &a);
+    if (root != JSON89_BAD)
     {
         fail("parse returns BAD");
     }
-    if (j89_arena_status(&a) != J89_EFORMAT)
+    if (json89_arena_status(&a) != JSON89_EFORMAT)
     {
         fail("parse status EFORMAT");
     }
-    j89_arena_destroy(&a);
+    json89_arena_destroy(&a);
 }
 
 static void test_builder_einval(void)
 {
-    j89_arena a;
-    j89_len s;
+    json89_arena a;
+    json89_len s;
     const char badutf8[2] = {(char)0xff, (char)0xfe};
-    j89_arena_init(&a);
-    s = j89_string_new(&a, badutf8, 2);
-    if (s != J89_BAD)
+    json89_arena_init(&a);
+    s = json89_string_new(&a, badutf8, 2);
+    if (s != JSON89_BAD)
     {
         fail("bad utf8 returns BAD");
     }
-    if (j89_arena_status(&a) != J89_EINVAL)
+    if (json89_arena_status(&a) != JSON89_EINVAL)
     {
         fail("builder status EINVAL");
     }
-    j89_arena_destroy(&a);
+    json89_arena_destroy(&a);
 }
 
 int main(void)

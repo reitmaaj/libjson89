@@ -1,4 +1,4 @@
-# libj89
+# libjson89
 
 A minimal, strict-C89-clean JSON parser used by the `wid` sibling project.
 
@@ -7,14 +7,14 @@ fractional/exponent number (FLOAT), `true`/`false`/`null`. Strings and object
 keys are validated as UTF-8 on input; a single leading UTF-8 BOM is ignored;
 duplicate object keys are rejected.
 
-Unicode scalar and UTF-8/UTF-16 facts are delegated to the sibling `libu89`;
-string and key storage is owned by the sibling `libstr89`; `libj89` owns JSON
-syntax and representation. Every string value and object key in a `j89_arena`
-is an owned, validated `str89` value (well-formed UTF-8, explicit byte length,
+Unicode scalar and UTF-8/UTF-16 facts are delegated to the sibling `libunicode89`;
+string and key storage is owned by the sibling `libstring89`; `libjson89` owns JSON
+syntax and representation. Every string value and object key in a `json89_arena`
+is an owned, validated `string89` value (well-formed UTF-8, explicit byte length,
 embedded NUL preserved, NUL-terminated for compatibility), whether parsed or
 built through the public builder, which validates before allocating. JSON
-strings are not normalized or case-folded. Build and test require `libstr89`
-(and `libu89`; see `just deps`).
+strings are not normalized or case-folded. Build and test require `libstring89`
+(and `libunicode89`; see `just deps`).
 
 All numbers are IEEE-754 `double`. Integers are exact for |n| <= 2^53; an
 integer token beyond that range is rejected (never approximated). This
@@ -34,19 +34,19 @@ Build and test via `just`.
 ## Layout
 
 - `src/` — parser, value tree, printer, CLI
-- `include/` — public header `j89.h`
+- `include/` — public header `json89.h`
 - `test/` — unit + e2e tests
 - `scripts/` — build helpers (compile-database generation for green)
 - `.agent/` — concept, design, stories, scenarios, acceptance
 
 ## Recipes
 
-- `just deps` — build the sibling `libu89` dependency
-- `just build` — compile the library and `j89` CLI
+- `just deps` — build the sibling `libunicode89` dependency
+- `just build` — compile the library and `json89` CLI
 - `just test` — run unit + e2e tests
-- `just lib32` — best-effort 32-bit archive `build/32/libj89.a` (SSE2 math);
+- `just lib32` — best-effort 32-bit archive `build/32/libjson89.a` (SSE2 math);
   skips cleanly when 32-bit multilib is absent
-- `just build32` — compile the 32-bit `j89` CLI
+- `just build32` — compile the 32-bit `json89` CLI
 - `just test32` — unit + e2e tests under `-m32`
 - `just check` — unicode-audit + green gate (matrix + tidy + format)
 - `just green` — green `check` (matrix + tidy + format; needs `green.yaml`)
@@ -54,5 +54,5 @@ Build and test via `just`.
 - `just lint` — shellcheck + clang-format + the Unicode audit
 
 `green.yaml` and the compile databases (generated into `build/` by
-`just green-db`) record the gcc and clang compile contexts for the j89
+`just green-db`) record the gcc and clang compile contexts for the json89
 translation units.

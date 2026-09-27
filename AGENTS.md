@@ -1,14 +1,14 @@
-# libj89 — agentic workflow
+# libjson89 — agentic workflow
 
 This project provides a minimal, strict-C89-clean JSON parser used as a
 dependency by the `wid` sibling project. It is a sibling git repository.
 
 Unicode facts (UTF-8 validate/decode/encode, scalar validity, UTF-16
-surrogate classification and pair decode) come from the sibling `libu89`;
-owned string and key storage comes from the sibling `libstr89`. `libj89` owns
+surrogate classification and pair decode) come from the sibling `libunicode89`;
+owned string and key storage comes from the sibling `libstring89`. `libjson89` owns
 JSON syntax and representation only. The algebraic core now lives in its own
-sibling project `libjalg89`, free of any Unicode or `str89` dependency. Builds link `../libstr89/build/libstr89.a` and
-`../libu89/build/libu89.a`; `just deps` builds them. `just unicode-audit`
+sibling project `libjalg89`, free of any Unicode or `string89` dependency. Builds link `../libstring89/build/libstring89.a` and
+`../libunicode89/build/libunicode89.a`; `just deps` builds them. `just unicode-audit`
 enforces that no UTF-8 algorithm returns to `src/`.
 
 ## Hard constraints

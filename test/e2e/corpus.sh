@@ -1,5 +1,5 @@
 #!/bin/sh -eu
-# corpus.sh - stress-run the j89 CLI over the vendored JSONTestSuite corpus.
+# corpus.sh - stress-run the json89 CLI over the vendored JSONTestSuite corpus.
 #
 # Expected outcomes:
 #   n_*.json             must reject with exit code 1 (never 0, 2, or crash)
@@ -8,13 +8,13 @@
 #
 # A signal (exit >= 128) or a timeout is always a hard failure.
 
-J89="$1"
+JSON89="$1"
 
 # Directory holding the corpus files.
 CDIR=$(dirname "$0")
 JSONDIR="$CDIR/../json"
 
-# y_* files that are valid RFC 8259 JSON but lie outside the libj89 subset
+# y_* files that are valid RFC 8259 JSON but lie outside the libjson89 subset
 # and therefore MUST be rejected. After the RFC 8259 conformance change, the
 # only such files are objects with duplicate keys (rejected by policy).
 Y_REJECT="
@@ -41,7 +41,7 @@ run_one() {
     file="$1"
     expect="$2" # 0 = accept, 1 = reject
     base=$(basename "$file")
-    "$J89" "$file" >/dev/null 2>/dev/null
+    "$JSON89" "$file" >/dev/null 2>/dev/null
     rc=$?
     if [ "$rc" -ge 128 ]; then
         echo "FAIL: $base crashed with signal (rc=$rc), expected reject-or-accept" >&2

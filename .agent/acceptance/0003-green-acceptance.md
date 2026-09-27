@@ -2,7 +2,7 @@
 
 ## Must exhibit
 
-- `just green` runs the green toolchain `check` against the four libj89
+- `just green` runs the green toolchain `check` against the four libjson89
   translation units and reports CGREEN PASS.
 - The compiler matrix (GCC C89, GCC C23, Clang C89, Clang C23), the
   clang-tidy semantic suite (both standards), and the canonical format check

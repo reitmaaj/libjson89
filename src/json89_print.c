@@ -1,20 +1,20 @@
-/* print.c - JSON rendering for libj89. */
+/* print.c - JSON rendering for libjson89. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "j89_priv.h"
+#include "json89_priv.h"
 
-struct j89_writer
+struct json89_writer
 {
-    j89_arena *a;
-    j89_len depth; /* current array/object nesting depth */
+    json89_arena *a;
+    json89_len depth; /* current array/object nesting depth */
 };
 
-static int w_reserve(struct j89_writer *w, j89_len need)
+static int w_reserve(struct json89_writer *w, json89_len need)
 {
-    j89_arena *a;
-    j89_len cap;
+    json89_arena *a;
+    json89_len cap;
     void *np;
     a = w->a;
     cap = a->cap;
@@ -33,7 +33,7 @@ static int w_reserve(struct j89_writer *w, j89_len need)
     np = realloc(a->mem, cap);
     if (np == NULL)
     {
-        j89_priv_mark_failed(a, J89_ENOMEM);
+        json89_priv_mark_failed(a, JSON89_ENOMEM);
         return 1;
     }
     a->mem = np;
@@ -41,11 +41,11 @@ static int w_reserve(struct j89_writer *w, j89_len need)
     return 0;
 }
 
-static void w_byte(struct j89_writer *w, char c)
+static void w_byte(struct json89_writer *w, char c)
 {
-    j89_arena *a;
-    j89_len off;
-    j89_len need;
+    json89_arena *a;
+    json89_len off;
+    json89_len need;
     void *m;
     char *p;
     int st;
@@ -63,16 +63,16 @@ static void w_byte(struct j89_writer *w, char c)
     a->off = need;
 }
 
-static void w_text(struct j89_writer *w, const char *s, j89_len len)
+static void w_text(struct json89_writer *w, const char *s, json89_len len)
 {
-    j89_len i;
+    json89_len i;
     for (i = 0; i < len; i = i + 1)
     {
         w_byte(w, s[i]);
     }
 }
 
-static char w_hex_digit(unsigned int v, j89_len i)
+static char w_hex_digit(unsigned int v, json89_len i)
 {
     static const char hex[] = "0123456789abcdef";
     unsigned int ix;
@@ -80,7 +80,7 @@ static char w_hex_digit(unsigned int v, j89_len i)
     return hex[ix];
 }
 
-static void w_hex4(struct j89_writer *w, unsigned int v)
+static void w_hex4(struct json89_writer *w, unsigned int v)
 {
     char tmp[4];
     tmp[0] = w_hex_digit(v, 0);
@@ -90,7 +90,7 @@ static void w_hex4(struct j89_writer *w, unsigned int v)
     w_text(w, tmp, 4);
 }
 
-static void w_escape_hex(struct j89_writer *w, unsigned char uc)
+static void w_escape_hex(struct json89_writer *w, unsigned char uc)
 {
     unsigned int u;
     w_text(w, "\\u", 2);
@@ -98,7 +98,7 @@ static void w_escape_hex(struct j89_writer *w, unsigned char uc)
     w_hex4(w, u);
 }
 
-static void w_escape_char(struct j89_writer *w, char c)
+static void w_escape_char(struct json89_writer *w, char c)
 {
     unsigned char uc;
     uc = (unsigned char)c;
@@ -140,9 +140,10 @@ static void w_escape_char(struct j89_writer *w, char c)
     }
 }
 
-static void w_escape_string(struct j89_writer *w, const char *s, j89_len len)
+static void w_escape_string(struct json89_writer *w, const char *s,
+                            json89_len len)
 {
-    j89_len i;
+    json89_len i;
     w_byte(w, '"');
     for (i = 0; i < len; i = i + 1)
     {
@@ -151,8 +152,8 @@ static void w_escape_string(struct j89_writer *w, const char *s, j89_len len)
     w_byte(w, '"');
 }
 
-static int w_err_char(struct j89_writer *w, const char *msg, j89_len i,
-                      j89_len cap)
+static int w_err_char(struct json89_writer *w, const char *msg, json89_len i,
+                      json89_len cap)
 {
     char m;
     m = msg[i];
@@ -168,13 +169,13 @@ static int w_err_char(struct j89_writer *w, const char *msg, j89_len i,
     return 0;
 }
 
-static void w_set_err(struct j89_writer *w, const char *msg)
+static void w_set_err(struct json89_writer *w, const char *msg)
 {
-    j89_len cap;
-    j89_len i;
+    json89_len cap;
+    json89_len i;
     int st;
-    j89_priv_set_status(w->a, J89_EFORMAT);
-    cap = J89_ERR_LEN - 1;
+    json89_priv_set_status(w->a, JSON89_EFORMAT);
+    cap = JSON89_ERR_LEN - 1;
     for (i = 0;; i = i + 1)
     {
         st = w_err_char(w, msg, i, cap);
@@ -186,23 +187,24 @@ static void w_set_err(struct j89_writer *w, const char *msg)
     w->a->err[i] = '\0';
 }
 
-static int w_unwind_depth(struct j89_writer *w, int r)
+static int w_unwind_depth(struct json89_writer *w, int r)
 {
-    j89_len cur;
-    j89_len dec;
+    json89_len cur;
+    json89_len dec;
     cur = w->depth;
     dec = cur - 1;
     w->depth = dec;
     return r;
 }
 
-static int w_render_int(struct j89_writer *w, j89_arena *a, j89_len node)
+static int w_render_int(struct json89_writer *w, json89_arena *a,
+                        json89_len node)
 {
-    j89_int v;
+    json89_int v;
     char buf[64];
     size_t sl;
-    j89_len bl;
-    v = j89_priv_node_iv(a, node);
+    json89_len bl;
+    v = json89_priv_node_iv(a, node);
     sprintf(buf, "%.17g", v);
     sl = strlen(buf);
     bl = sl;
@@ -210,13 +212,14 @@ static int w_render_int(struct j89_writer *w, j89_arena *a, j89_len node)
     return 0;
 }
 
-static int w_render_float(struct j89_writer *w, j89_arena *a, j89_len node)
+static int w_render_float(struct json89_writer *w, json89_arena *a,
+                          json89_len node)
 {
     double v;
     char buf[64];
     size_t sl;
-    j89_len bl;
-    v = j89_priv_node_dv(a, node);
+    json89_len bl;
+    v = json89_priv_node_dv(a, node);
     sprintf(buf, "%.17g", v);
     sl = strlen(buf);
     bl = sl;
@@ -224,73 +227,75 @@ static int w_render_float(struct j89_writer *w, j89_arena *a, j89_len node)
     return 0;
 }
 
-static int w_render_string(struct j89_writer *w, j89_arena *a, j89_len node)
+static int w_render_string(struct json89_writer *w, json89_arena *a,
+                           json89_len node)
 {
-    j89_len len;
+    json89_len len;
     const char *s;
-    len = j89_string_length(a, node);
-    s = j89_string_value(a, node);
+    len = json89_string_length(a, node);
+    s = json89_string_value(a, node);
     w_escape_string(w, s, len);
     return 0;
 }
 
-static int w_render(struct j89_writer *w, j89_arena *a, j89_len node);
+static int w_render(struct json89_writer *w, json89_arena *a, json89_len node);
 
-static int w_render_elem(struct j89_writer *w, j89_arena *a, j89_len base,
-                         j89_len i)
+static int w_render_elem(struct json89_writer *w, json89_arena *a,
+                         json89_len base, json89_len i)
 {
-    j89_len child;
+    json89_len child;
     int r;
     if (i != 0)
     {
         w_byte(w, ',');
     }
-    child = j89_priv_child_id(a, base, i);
+    child = json89_priv_child_id(a, base, i);
     r = w_render(w, a, child);
     return r;
 }
 
-static int w_render_member(struct j89_writer *w, j89_arena *a, j89_len base,
-                           j89_len i)
+static int w_render_member(struct json89_writer *w, json89_arena *a,
+                           json89_len base, json89_len i)
 {
-    j89_len ko;
-    j89_len kl;
-    j89_len value;
+    json89_len ko;
+    json89_len kl;
+    json89_len value;
     const char *ks;
     int r;
     if (i != 0)
     {
         w_byte(w, ',');
     }
-    ko = j89_priv_member_ko(a, base, i);
-    kl = j89_priv_member_kl(a, base, i);
-    ks = j89_priv_str_bytes(a, ko);
+    ko = json89_priv_member_ko(a, base, i);
+    kl = json89_priv_member_kl(a, base, i);
+    ks = json89_priv_str_bytes(a, ko);
     w_escape_string(w, ks, kl);
     w_byte(w, ':');
-    value = j89_priv_member_value(a, base, i);
+    value = json89_priv_member_value(a, base, i);
     r = w_render(w, a, value);
     return r;
 }
 
-static int w_render_array(struct j89_writer *w, j89_arena *a, j89_len node)
+static int w_render_array(struct json89_writer *w, json89_arena *a,
+                          json89_len node)
 {
-    j89_len cur;
-    j89_len nd;
-    j89_len dec;
-    j89_len count;
-    j89_len base;
-    j89_len i;
+    json89_len cur;
+    json89_len nd;
+    json89_len dec;
+    json89_len count;
+    json89_len base;
+    json89_len i;
     int over;
     cur = w->depth;
     nd = cur + 1;
-    over = (nd > J89_MAX_DEPTH);
+    over = (nd > JSON89_MAX_DEPTH);
     if (over)
     {
         return 1;
     }
     w->depth = nd;
-    count = j89_priv_node_n(a, node);
-    base = j89_priv_node_base(a, node);
+    count = json89_priv_node_n(a, node);
+    base = json89_priv_node_base(a, node);
     w_byte(w, '[');
     for (i = 0; i < count; i = i + 1)
     {
@@ -310,25 +315,26 @@ static int w_render_array(struct j89_writer *w, j89_arena *a, j89_len node)
     return 0;
 }
 
-static int w_render_object(struct j89_writer *w, j89_arena *a, j89_len node)
+static int w_render_object(struct json89_writer *w, json89_arena *a,
+                           json89_len node)
 {
-    j89_len cur;
-    j89_len nd;
-    j89_len dec;
-    j89_len count;
-    j89_len base;
-    j89_len i;
+    json89_len cur;
+    json89_len nd;
+    json89_len dec;
+    json89_len count;
+    json89_len base;
+    json89_len i;
     int over;
     cur = w->depth;
     nd = cur + 1;
-    over = (nd > J89_MAX_DEPTH);
+    over = (nd > JSON89_MAX_DEPTH);
     if (over)
     {
         return 1;
     }
     w->depth = nd;
-    count = j89_priv_node_n(a, node);
-    base = j89_priv_node_base(a, node);
+    count = json89_priv_node_n(a, node);
+    base = json89_priv_node_base(a, node);
     w_byte(w, '{');
     for (i = 0; i < count; i = i + 1)
     {
@@ -348,42 +354,42 @@ static int w_render_object(struct j89_writer *w, j89_arena *a, j89_len node)
     return 0;
 }
 
-static int w_render(struct j89_writer *w, j89_arena *a, j89_len node)
+static int w_render(struct json89_writer *w, json89_arena *a, json89_len node)
 {
-    j89_kind k;
+    json89_kind k;
     int r;
-    k = j89_priv_node_kind(a, node);
-    if (k == J89_NULL)
+    k = json89_priv_node_kind(a, node);
+    if (k == JSON89_NULL)
     {
         w_text(w, "null", 4);
         return 0;
     }
-    else if (k == J89_TRUE)
+    else if (k == JSON89_TRUE)
     {
         w_text(w, "true", 4);
         return 0;
     }
-    else if (k == J89_FALSE)
+    else if (k == JSON89_FALSE)
     {
         w_text(w, "false", 5);
         return 0;
     }
-    else if (k == J89_INTEGER)
+    else if (k == JSON89_INTEGER)
     {
         r = w_render_int(w, a, node);
         return r;
     }
-    else if (k == J89_FLOAT)
+    else if (k == JSON89_FLOAT)
     {
         r = w_render_float(w, a, node);
         return r;
     }
-    else if (k == J89_STRING)
+    else if (k == JSON89_STRING)
     {
         r = w_render_string(w, a, node);
         return r;
     }
-    else if (k == J89_ARRAY)
+    else if (k == JSON89_ARRAY)
     {
         r = w_render_array(w, a, node);
         return r;
@@ -395,9 +401,10 @@ static int w_render(struct j89_writer *w, j89_arena *a, j89_len node)
     }
 }
 
-int j89_render(j89_arena *a, j89_len node, int compact, j89_arena *out)
+int json89_render(json89_arena *a, json89_len node, int compact,
+                  json89_arena *out)
 {
-    struct j89_writer w;
+    struct json89_writer w;
     int r;
     int failed;
     (void)compact;

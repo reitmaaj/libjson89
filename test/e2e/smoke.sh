@@ -1,12 +1,12 @@
 #!/bin/sh -eu
-# e2e smoke test for the j89 CLI: valid inputs round-trip, invalid are rejected.
+# e2e smoke test for the json89 CLI: valid inputs round-trip, invalid are rejected.
 
-J89="$1"
+JSON89="$1"
 
 assert_ok() {
     input="$1"
     expected="$2"
-    got=$(printf '%s' "$input" | "$J89")
+    got=$(printf '%s' "$input" | "$JSON89")
     if [ "$got" != "$expected" ]; then
         echo "FAIL: expected [$expected] got [$got]" >&2
         exit 1
@@ -15,7 +15,7 @@ assert_ok() {
 
 assert_fail() {
     input="$1"
-    if printf '%s' "$input" | "$J89" >/dev/null 2>&1; then
+    if printf '%s' "$input" | "$JSON89" >/dev/null 2>&1; then
         echo "FAIL: expected rejection of [$input]" >&2
         exit 1
     fi
@@ -43,11 +43,11 @@ assert_fail '"abc'
 assert_fail '[,]'
 assert_fail '{'
 
-# Raw and escaped Unicode must render identically (libu89 delegation).
+# Raw and escaped Unicode must render identically (libunicode89 delegation).
 raw_e=$(printf '"\303\251"')
 esc_e='"\u00e9"'
-got_raw=$(printf '%s' "$raw_e" | "$J89")
-got_esc=$(printf '%s' "$esc_e" | "$J89")
+got_raw=$(printf '%s' "$raw_e" | "$JSON89")
+got_esc=$(printf '%s' "$esc_e" | "$JSON89")
 if [ "$got_raw" != "$got_esc" ]; then
     echo "FAIL: raw and escaped U+00E9 differ" >&2
     exit 1
@@ -55,8 +55,8 @@ fi
 
 raw_emoji=$(printf '"\360\237\230\200"')
 esc_emoji='"\ud83d\ude00"'
-got_raw=$(printf '%s' "$raw_emoji" | "$J89")
-got_esc=$(printf '%s' "$esc_emoji" | "$J89")
+got_raw=$(printf '%s' "$raw_emoji" | "$JSON89")
+got_esc=$(printf '%s' "$esc_emoji" | "$JSON89")
 if [ "$got_raw" != "$got_esc" ]; then
     echo "FAIL: raw and escaped U+1F600 differ" >&2
     exit 1

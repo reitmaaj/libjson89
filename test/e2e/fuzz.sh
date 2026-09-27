@@ -1,10 +1,10 @@
 #!/bin/sh -eu
-# fuzz.sh - generated adversarial inputs for the j89 CLI.
+# fuzz.sh - generated adversarial inputs for the json89 CLI.
 #
 # Every input must be handled by accepting (exit 0) or rejecting (exit 1);
 # a process signal (exit >= 128) is always a failure. Deterministic.
 
-J89="$1"
+JSON89="$1"
 
 CDIR=$(dirname "$0")
 
@@ -16,7 +16,7 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 assert_handled() {
     file="$1"
     expect="${2-}"
-    "$J89" "$file" >/dev/null 2>/dev/null
+    "$JSON89" "$file" >/dev/null 2>/dev/null
     rc=$?
     if [ "$rc" -ge 128 ]; then
         echo "FAIL: $file crashed with signal (rc=$rc)" >&2

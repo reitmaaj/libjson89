@@ -1,6 +1,6 @@
 # 0001-json89-concept
 
-libj89 is a minimal JSON parser with strict engineering constraints.
+libjson89 is a minimal JSON parser with strict engineering constraints.
 
 ## Purpose
 

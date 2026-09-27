@@ -4,7 +4,7 @@
 
 ACCEPT: a well-formed WID-style JSON object parses to a faithful tree.
 ACCEPT: escapes and UTF-8 strings decode to their content bytes.
-ACCEPT: `j89_string_value` and `j89_object_key` return NUL-terminated bytes at
+ACCEPT: `json89_string_value` and `json89_object_key` return NUL-terminated bytes at
 the reported length; a string may still contain embedded NUL bytes, which
 require the length accessors to read exactly.
 ACCEPT: integers (including negative and zero) parse to their exact value,
@@ -16,7 +16,7 @@ ACCEPT: `true`, `false`, `null`, arrays, and nested objects parse.
 ACCEPT: a fractional or exponent number (`1.5`, `1e3`, `-0.5`, `123e65`) parses
 to a FLOAT node whose double value is correct.
 ACCEPT: an optional leading UTF-8 BOM (EF BB BF) before a document is ignored.
-ACCEPT: `j89_parse` returns `J89_BAD` and records a message on any syntax
+ACCEPT: `json89_parse` returns `JSON89_BAD` and records a message on any syntax
 error, and the caller may continue to use the arena.
 
 ## Must reject (unacceptable behavior)

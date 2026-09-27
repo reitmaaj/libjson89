@@ -1,15 +1,15 @@
-/* main.c - libj89 CLI: read JSON, print canonical JSON or an error. */
+/* main.c - libjson89 CLI: read JSON, print canonical JSON or an error. */
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "../include/j89.h"
+#include "../include/json89.h"
 
 /* Double the allocation backing *pbuf. Updates *pbuf and *pcap on success.
  * Returns 0 on success, -1 on allocation failure (buffer left intact). */
-static int grow_buf(char **pbuf, j89_len *pcap)
+static int grow_buf(char **pbuf, json89_len *pcap)
 {
     char *nbuf;
-    j89_len ncap;
+    json89_len ncap;
     void *nv;
     ncap = *pcap * 2;
     nv = realloc(*pbuf, ncap);
@@ -25,10 +25,10 @@ static int grow_buf(char **pbuf, j89_len *pcap)
 
 /* Read one chunk of the remaining capacity of `buf` into the free tail at
  * offset `len`. Returns the number of bytes read (0 means EOF). */
-static size_t do_read(FILE *f, char *buf, j89_len cap, j89_len len)
+static size_t do_read(FILE *f, char *buf, json89_len cap, json89_len len)
 {
     char *p;
-    j89_len n;
+    json89_len n;
     size_t got;
     p = buf + len;
     n = cap - len;
@@ -39,7 +39,7 @@ static size_t do_read(FILE *f, char *buf, j89_len cap, j89_len len)
 /* Advance the stream by one read. Returns 0 to keep reading, 1 on EOF, or
  * -1 on allocation failure. Updates *pbuf, *pcap and *plen as it grows and
  * consumes input. */
-static int read_more(FILE *f, char **pbuf, j89_len *pcap, j89_len *plen)
+static int read_more(FILE *f, char **pbuf, json89_len *pcap, json89_len *plen)
 {
     size_t got;
     int grow;
@@ -62,10 +62,10 @@ static int read_more(FILE *f, char **pbuf, j89_len *pcap, j89_len *plen)
 
 /* Read the whole of `f` into a freshly allocated buffer. Returns the buffer
  * (NUL-free, raw bytes) and sets *outlen, or NULL on allocation failure. */
-static char *read_all(FILE *f, j89_len *outlen)
+static char *read_all(FILE *f, json89_len *outlen)
 {
-    j89_len cap;
-    j89_len len;
+    json89_len cap;
+    json89_len len;
     char *buf;
     void *vp0;
     int st;
@@ -92,7 +92,7 @@ static char *read_all(FILE *f, j89_len *outlen)
 }
 
 /* Write the single byte at p[i] to stdout. */
-static void write_byte(char *p, j89_len i)
+static void write_byte(char *p, json89_len i)
 {
     char c;
     int ci;
@@ -103,12 +103,12 @@ static void write_byte(char *p, j89_len i)
 
 /* Write every byte in the `out` arena's used region to stdout, then a
  * trailing newline. */
-static void emit_bytes(j89_arena *out)
+static void emit_bytes(json89_arena *out)
 {
     void *m;
     char *p;
-    j89_len n;
-    j89_len i;
+    json89_len n;
+    json89_len i;
     m = out->mem;
     p = (char *)m;
     n = out->off;
@@ -120,59 +120,61 @@ static void emit_bytes(j89_arena *out)
 }
 
 /* Report that reading `name` ran out of memory and return the exit code. */
-static int err_oom(const char *name, j89_arena *a, j89_arena *out)
+static int err_oom(const char *name, json89_arena *a, json89_arena *out)
 {
-    fprintf(stderr, "j89: out of memory reading %s\n", name);
-    j89_arena_destroy(a);
-    j89_arena_destroy(out);
+    fprintf(stderr, "json89: out of memory reading %s\n", name);
+    json89_arena_destroy(a);
+    json89_arena_destroy(out);
     return 2;
 }
 
 /* True when `root` is the sentinel bad node index. */
-static int is_bad(j89_len root)
+static int is_bad(json89_len root)
 {
-    j89_len sent;
+    json89_len sent;
     int eq;
-    sent = (j89_len)-1;
+    sent = (json89_len)-1;
     eq = (root == sent);
     return eq;
 }
 
 /* Report a parse error for `name` and return the exit code. */
-static int err_parse(const char *name, char *buf, j89_arena *a, j89_arena *out)
+static int err_parse(const char *name, char *buf, json89_arena *a,
+                     json89_arena *out)
 {
     const char *e;
-    e = j89_error(a);
-    fprintf(stderr, "j89: %s: %s\n", name, e);
+    e = json89_error(a);
+    fprintf(stderr, "json89: %s: %s\n", name, e);
     free(buf);
-    j89_arena_destroy(a);
-    j89_arena_destroy(out);
+    json89_arena_destroy(a);
+    json89_arena_destroy(out);
     return 1;
 }
 
 /* Report that rendering failed for `name` and return the exit code. */
-static int err_render(const char *name, char *buf, j89_arena *a, j89_arena *out)
+static int err_render(const char *name, char *buf, json89_arena *a,
+                      json89_arena *out)
 {
-    fprintf(stderr, "j89: render failed for %s\n", name);
+    fprintf(stderr, "json89: render failed for %s\n", name);
     free(buf);
-    j89_arena_destroy(a);
-    j89_arena_destroy(out);
+    json89_arena_destroy(a);
+    json89_arena_destroy(out);
     return 2;
 }
 
 /* Read, parse, and print one input stream, returning the process exit code. */
 static int run_input(FILE *f, const char *name)
 {
-    j89_arena a;
-    j89_arena out;
+    json89_arena a;
+    json89_arena out;
     char *buf;
-    j89_len len;
-    j89_len root;
+    json89_len len;
+    json89_len root;
     int rc;
     int parsebad;
     int failed;
-    j89_arena_init(&a);
-    j89_arena_init(&out);
+    json89_arena_init(&a);
+    json89_arena_init(&out);
     buf = read_all(f, &len);
     if (buf == NULL)
     {
@@ -180,7 +182,7 @@ static int run_input(FILE *f, const char *name)
         st = err_oom(name, &a, &out);
         return st;
     }
-    root = j89_parse(buf, len, &a);
+    root = json89_parse(buf, len, &a);
     parsebad = is_bad(root);
     if (parsebad)
     {
@@ -188,7 +190,7 @@ static int run_input(FILE *f, const char *name)
         st = err_parse(name, buf, &a, &out);
         return st;
     }
-    rc = j89_render(&a, root, 1, &out);
+    rc = json89_render(&a, root, 1, &out);
     if (rc != 0)
     {
         int st;
@@ -204,8 +206,8 @@ static int run_input(FILE *f, const char *name)
     }
     emit_bytes(&out);
     free(buf);
-    j89_arena_destroy(&a);
-    j89_arena_destroy(&out);
+    json89_arena_destroy(&a);
+    json89_arena_destroy(&out);
     return 0;
 }
 
@@ -217,7 +219,7 @@ static int run_file(const char *path)
     f = fopen(path, "rb");
     if (f == NULL)
     {
-        fprintf(stderr, "j89: cannot open %s\n", path);
+        fprintf(stderr, "json89: cannot open %s\n", path);
         return 2;
     }
     rc = run_input(f, path);

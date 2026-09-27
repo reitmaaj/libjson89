@@ -1,58 +1,58 @@
 CC := env_var_or_default("CC", "cc")
 GREEN := env_var_or_default("GREEN", "../green/.agent/tmp/build/green")
-U89 := env_var_or_default("U89", "../libu89")
-U89LIB := U89 + "/build/libu89.a"
-STR89 := env_var_or_default("STR89", "../libstr89")
-STR89INC := STR89 + "/include"
-STR89LIB := STR89 + "/build/libstr89.a"
-U89LIB32 := U89 + "/build/32/libu89.a"
-STR89LIB32 := STR89 + "/build/32/libstr89.a"
+UNICODE89 := env_var_or_default("UNICODE89", "../libunicode89")
+UNICODE89LIB := UNICODE89 + "/build/libunicode89.a"
+STRING89 := env_var_or_default("STRING89", "../libstring89")
+STRING89INC := STRING89 + "/include"
+STRING89LIB := STRING89 + "/build/libstring89.a"
+UNICODE89LIB32 := UNICODE89 + "/build/32/libunicode89.a"
+STRING89LIB32 := STRING89 + "/build/32/libstring89.a"
 SSE32 := "-msse2 -mfpmath=sse"
 STRICT := "-std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition -Wundef -Wshadow -Wformat=2 -Wno-long-long"
 
 default: build
 
-# Build the sibling libstr89 dependency (validated UTF-8 storage). libstr89
-# builds libu89 (Unicode facts) first.
+# Build the sibling libstring89 dependency (validated UTF-8 storage). libstring89
+# builds libunicode89 (Unicode facts) first.
 deps:
-	cd {{STR89}} && just build
+	cd {{STRING89}} && just build
 
-# Practical core archive consumed by downstream projects (libjrpc89 and
-# friends) so they depend on the public header plus build/libj89.a instead of
+# Practical core archive consumed by downstream projects (libjsonrpc89 and
+# friends) so they depend on the public header plus build/libjson89.a instead of
 # individual source files.
-LIB := "src/j89_parse.c src/j89_value.c src/j89_print.c src/j89_status.c"
+LIB := "src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c"
 
-SRC := "src/j89_parse.c src/j89_value.c src/j89_print.c src/j89_status.c src/j89_main.c"
+SRC := "src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_main.c"
 
 # Compile the CLI (library sources + main).
 build: deps
 	mkdir -p build
-	{{CC}} {{STRICT}} -Iinclude -Isrc -I{{U89}}/include -I{{STR89INC}} -o build/j89 {{SRC}} {{STR89LIB}} {{U89LIB}}
+	{{CC}} {{STRICT}} -Iinclude -Isrc -I{{UNICODE89}}/include -I{{STRING89INC}} -o build/json89 {{SRC}} {{STRING89LIB}} {{UNICODE89LIB}}
 
 # Build the static archive of the practical core.
 lib: deps
 	mkdir -p build/lib
 	@for f in {{LIB}}; do \
 	    o=build/lib/$(basename "$f" .c).o; \
-	    {{CC}} {{STRICT}} -Iinclude -Isrc -I{{U89}}/include -I{{STR89INC}} -c "$f" -o "$o" || exit 1; \
+	    {{CC}} {{STRICT}} -Iinclude -Isrc -I{{UNICODE89}}/include -I{{STRING89INC}} -c "$f" -o "$o" || exit 1; \
 	done
-	ar rcs build/libj89.a build/lib/*.o
+	ar rcs build/libjson89.a build/lib/*.o
 
 # Unit tests, each linked with the non-main library sources.
 test: build
 	@for t in test/unit/test_*.c; do \
 	    [ -e "$t" ] || continue; \
 	    name=$(basename "$t" .c); \
-	    {{CC}} {{STRICT}} -Iinclude -I{{U89}}/include -I{{STR89INC}} -Itest/unit -o build/$name "$t" src/j89_parse.c src/j89_value.c src/j89_print.c src/j89_status.c {{STR89LIB}} {{U89LIB}} || exit 1; \
+	    {{CC}} {{STRICT}} -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit -o build/$name "$t" src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c {{STRING89LIB}} {{UNICODE89LIB}} || exit 1; \
 	    ./build/$name || exit 1; \
 	done
 	@for s in test/e2e/*.sh; do \
 	    [ -e "$s" ] || continue; \
-	    sh "$s" ./build/j89 || exit 1; \
+	    sh "$s" ./build/json89 || exit 1; \
 	done
-# Build the sibling libstr89 dependency for ILP32 (which builds libu89).
+# Build the sibling libstring89 dependency for ILP32 (which builds libunicode89).
 deps32:
-	cd {{STR89}} && just build32
+	cd {{STRING89}} && just build32
 
 # Best-effort 32-bit static archive of the practical core. The SSE2 math
 # flags give i386 the same binary64 semantics as x86-64 (plain x87 keeps
@@ -66,33 +66,33 @@ lib32: deps32
 	mkdir -p build/32/lib; \
 	for f in {{LIB}}; do \
 	    o=build/32/lib/$(basename "$f" .c).o; \
-	    {{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -Isrc -I{{U89}}/include -I{{STR89INC}} -c "$f" -o "$o" || exit 1; \
+	    {{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -Isrc -I{{UNICODE89}}/include -I{{STRING89INC}} -c "$f" -o "$o" || exit 1; \
 	done; \
-	ar rcs build/32/libj89.a build/32/lib/*.o; \
+	ar rcs build/32/libjson89.a build/32/lib/*.o; \
 	echo "lib32: ok"
 
 # Compile the 32-bit CLI (library sources + main).
 build32: lib32
-	@if [ ! -f build/32/libj89.a ]; then exit 0; fi; \
-	{{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -Isrc -I{{U89}}/include -I{{STR89INC}} -o build/32/j89 {{SRC}} {{STR89LIB32}} {{U89LIB32}}
+	@if [ ! -f build/32/libjson89.a ]; then exit 0; fi; \
+	{{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -Isrc -I{{UNICODE89}}/include -I{{STRING89INC}} -o build/32/json89 {{SRC}} {{STRING89LIB32}} {{UNICODE89LIB32}}
 
 # Unit tests and e2e scripts on ILP32.
 test32: build32
-	@if [ ! -f build/32/j89 ]; then exit 0; fi; \
+	@if [ ! -f build/32/json89 ]; then exit 0; fi; \
 	for t in test/unit/test_*.c; do \
 	    [ -e "$t" ] || continue; \
 	    name=$(basename "$t" .c); \
-	    {{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -I{{U89}}/include -I{{STR89INC}} -Itest/unit -o "build/32/$name" "$t" src/j89_parse.c src/j89_value.c src/j89_print.c {{STR89LIB32}} {{U89LIB32}} || exit 1; \
+	    {{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit -o "build/32/$name" "$t" src/json89_parse.c src/json89_value.c src/json89_print.c {{STRING89LIB32}} {{UNICODE89LIB32}} || exit 1; \
 	    ./build/32/$name || exit 1; \
 	done; \
 	for s in test/e2e/*.sh; do \
 	    [ -e "$s" ] || continue; \
-	    sh "$s" ./build/32/j89 || exit 1; \
+	    sh "$s" ./build/32/json89 || exit 1; \
 	done
 
 # Stress suite: JSONTestSuite corpus, adversarial inputs, RFC conformance.
 corpus: build
-	sh test/e2e/corpus.sh ./build/j89
+	sh test/e2e/corpus.sh ./build/json89
 
 # ASan + UBSan build of the practical library and unit tests (clang runtime).
 sanitize: deps
@@ -101,17 +101,17 @@ sanitize: deps
 	    [ -e "$t" ] || continue; \
 	    name=$(basename "$t" .c); \
 	    clang -std=c99 -fsanitize=address,undefined -fno-omit-frame-pointer -g \
-	        -Iinclude -I{{U89}}/include -I{{STR89INC}} -Itest/unit \
-	        -o "build/asan/$name" "$t" src/j89_parse.c src/j89_value.c src/j89_print.c \
-	        {{STR89LIB}} {{U89LIB}} || exit 1; \
+	        -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit \
+	        -o "build/asan/$name" "$t" src/json89_parse.c src/json89_value.c src/json89_print.c \
+	        {{STRING89LIB}} {{UNICODE89LIB}} || exit 1; \
 	    ASAN_OPTIONS=detect_leaks=1 "build/asan/$name" || exit 1; \
 	done
 
 fuzz: build
-	sh test/e2e/fuzz.sh ./build/j89
+	sh test/e2e/fuzz.sh ./build/json89
 
 rfc8259: build
-	sh test/e2e/rfc8259.sh ./build/j89
+	sh test/e2e/rfc8259.sh ./build/json89
 
 # Unicode delegation tripwire: no UTF-8/UTF-16 algorithm may return to src/.
 unicode-audit:

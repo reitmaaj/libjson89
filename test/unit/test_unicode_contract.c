@@ -1,18 +1,18 @@
-/* test_unicode_contract.c - libu89/libj89 raw-UTF-8 agreement.
+/* test_unicode_contract.c - libunicode89/libjson89 raw-UTF-8 agreement.
  *
  * For byte sequences that contain no raw ASCII quote, backslash, or control
  * scalar U+0000..U+001F (which JSON owns independently of UTF-8 validity):
  *
- *     u89_utf8_valid(s) == 1  =>  j89_parse("\"" + s + "\"") succeeds
- *     u89_utf8_valid(s) == 0  =>  j89_parse("\"" + s + "\"") fails
+ *     unicode89_utf8_valid(s) == 1  =>  json89_parse("\"" + s + "\"") succeeds
+ *     unicode89_utf8_valid(s) == 0  =>  json89_parse("\"" + s + "\"") fails
  *
- * This encodes the architectural contract that j89 delegates scalar validity
- * to libu89 rather than reimplementing it. */
+ * This encodes the architectural contract that json89 delegates scalar validity
+ * to libunicode89 rather than reimplementing it. */
 #include <stdio.h>
 #include <string.h>
 
-#include "j89.h"
-#include "u89.h"
+#include "json89.h"
+#include "unicode89.h"
 
 static int failures;
 
@@ -94,8 +94,8 @@ static const struct seq_case CASES[] = {
 static void check_agreement(const struct seq_case *tc)
 {
     char buf[64];
-    j89_arena a;
-    j89_len root;
+    json89_arena a;
+    json89_len root;
     int valid;
     int parsed;
     size_t i;
@@ -112,29 +112,29 @@ static void check_agreement(const struct seq_case *tc)
     }
     buf[1 + tc->n] = '"';
 
-    valid = u89_utf8_valid(tc->s, tc->n);
-    j89_arena_init(&a);
-    root = j89_parse(buf, tc->n + 2, &a);
-    parsed = (root != J89_BAD);
+    valid = unicode89_utf8_valid(tc->s, tc->n);
+    json89_arena_init(&a);
+    root = json89_parse(buf, tc->n + 2, &a);
+    parsed = (root != JSON89_BAD);
     if (valid != parsed)
     {
         fail(tc->label);
-        j89_arena_destroy(&a);
+        json89_arena_destroy(&a);
         return;
     }
     if (valid)
     {
         const char *v;
-        j89_len n;
+        json89_len n;
 
-        v = j89_string_value(&a, root);
-        n = j89_string_length(&a, root);
+        v = json89_string_value(&a, root);
+        n = json89_string_length(&a, root);
         if (n != tc->n || memcmp(v, tc->s, tc->n) != 0)
         {
             fail(tc->label);
         }
     }
-    j89_arena_destroy(&a);
+    json89_arena_destroy(&a);
 }
 
 int main(void)
