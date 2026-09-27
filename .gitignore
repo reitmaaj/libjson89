@@ -51,3 +51,6 @@
 
 .agent/tmp/
 build/
+
+!scripts/*.conf
+!rfc8259.txt
