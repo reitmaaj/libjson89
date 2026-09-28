@@ -20,9 +20,9 @@ deps:
 # Practical core archive consumed by downstream projects (libjsonrpc89 and
 # friends) so they depend on the public header plus build/libjson89.a instead of
 # individual source files.
-LIB := "src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c"
+LIB := "src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_owned.c"
 
-SRC := "src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_main.c"
+SRC := "src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_owned.c src/json89_main.c"
 
 # Compile the CLI (library sources + main).
 build: deps
@@ -43,7 +43,7 @@ test: build
 	@for t in test/unit/test_*.c; do \
 	    [ -e "$t" ] || continue; \
 	    name=$(basename "$t" .c); \
-	    {{CC}} {{STRICT}} -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit -o build/$name "$t" src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c {{STRING89LIB}} {{UNICODE89LIB}} || exit 1; \
+	    {{CC}} {{STRICT}} -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit -o build/$name "$t" src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_owned.c {{STRING89LIB}} {{UNICODE89LIB}} || exit 1; \
 	    ./build/$name || exit 1; \
 	done
 	@for s in test/e2e/*.sh; do \
@@ -82,7 +82,7 @@ test32: build32
 	for t in test/unit/test_*.c; do \
 	    [ -e "$t" ] || continue; \
 	    name=$(basename "$t" .c); \
-	    {{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit -o "build/32/$name" "$t" src/json89_parse.c src/json89_value.c src/json89_print.c {{STRING89LIB32}} {{UNICODE89LIB32}} || exit 1; \
+	    {{CC}} {{STRICT}} -m32 {{SSE32}} -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit -o "build/32/$name" "$t" src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_owned.c {{STRING89LIB32}} {{UNICODE89LIB32}} || exit 1; \
 	    ./build/32/$name || exit 1; \
 	done; \
 	for s in test/e2e/*.sh; do \
@@ -93,8 +93,10 @@ test32: build32
 # Stress suite: JSONTestSuite corpus, adversarial inputs, RFC conformance.
 corpus: build
 	sh test/e2e/corpus.sh ./build/json89
-
 # ASan + UBSan build of the practical library and unit tests (clang runtime).
+# The stack limit is raised: the corpus differential parses depth-bomb files
+# whose arena-parser recursion (bounded by JSON89_MAX_DEPTH) needs more
+# headroom under ASan's inflated frames.
 sanitize: deps
 	mkdir -p build/asan
 	@for t in test/unit/test_*.c; do \
@@ -102,10 +104,26 @@ sanitize: deps
 	    name=$(basename "$t" .c); \
 	    clang -std=c99 -fsanitize=address,undefined -fno-omit-frame-pointer -g \
 	        -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit \
-	        -o "build/asan/$name" "$t" src/json89_parse.c src/json89_value.c src/json89_print.c \
+	        -o "build/asan/$name" "$t" src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_owned.c \
 	        {{STRING89LIB}} {{UNICODE89LIB}} || exit 1; \
-	    ASAN_OPTIONS=detect_leaks=1 "build/asan/$name" || exit 1; \
+	    (ulimit -s 65536; ASAN_OPTIONS=detect_leaks=1 "build/asan/$name") || exit 1; \
 	done
+
+# Valgrind leak/error pass over the owned-value suites.
+valgrind: build
+	@if ! command -v valgrind >/dev/null 2>&1; then \
+	    echo "valgrind: SKIPPED (valgrind not installed)"; \
+	    exit 0; \
+	fi; \
+	for t in test/unit/test_owned*.c; do \
+	    [ -e "$t" ] || continue; \
+	    name=vg_$(basename "$t" .c); \
+	    {{CC}} -g -std=c99 -Iinclude -I{{UNICODE89}}/include -I{{STRING89INC}} -Itest/unit \
+	        -o "build/$name" "$t" src/json89_parse.c src/json89_value.c src/json89_print.c src/json89_status.c src/json89_owned.c \
+	        {{STRING89LIB}} {{UNICODE89LIB}} || exit 1; \
+	    valgrind --leak-check=full --error-exitcode=1 -q "./build/$name" || exit 1; \
+	done; \
+	echo "valgrind: ok"
 
 fuzz: build
 	sh test/e2e/fuzz.sh ./build/json89
